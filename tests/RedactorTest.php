@@ -99,7 +99,7 @@ class RedactorTest extends PHPUnitTestCase
     #[DataProvider('names')]
     public function names_match_without_case_dashes_or_underscores(string $name, bool $secret): void
     {
-        $this->assertSame($secret, self::redactor()->isSecret($name));
+        $this->assertSame($secret ? Redactor::MARKER : 'x', self::redactor()->values([$name => 'x'])[$name]);
     }
 
     #[Test]

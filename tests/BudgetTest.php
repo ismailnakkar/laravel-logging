@@ -22,8 +22,7 @@ class BudgetTest extends TestCase
     public function the_named_constructors_say_what_they_mean(): void
     {
         $this->assertSame([1, 60], [Budget::perMinute()->times, Budget::perMinute()->seconds]);
-        $this->assertSame([3, 3600], [Budget::perHour(3)->times, Budget::perHour(3)->seconds]);
-        $this->assertSame([5, 86400], [Budget::perDay(5)->times, Budget::perDay(5)->seconds]);
+        $this->assertSame([3, 60], [Budget::perMinute(3)->times, Budget::perMinute(3)->seconds]);
     }
 
     #[Test]
@@ -32,7 +31,7 @@ class BudgetTest extends TestCase
         $this->assertTrue(Budget::of(0, 300)->isUnlimited());
         $this->assertTrue(Budget::of(10, 0)->isUnlimited());
         $this->assertTrue(Budget::of(-1, -1)->isUnlimited());
-        $this->assertTrue(Budget::unlimited()->isUnlimited());
+        $this->assertTrue(Budget::of(0, 0)->isUnlimited());
 
         $this->assertFalse(Budget::of(1, 1)->isUnlimited());
     }
@@ -40,7 +39,7 @@ class BudgetTest extends TestCase
     #[Test]
     public function an_unlimited_budget_becomes_a_limit_the_handler_ignores(): void
     {
-        $this->assertInstanceOf(Unlimited::class, Budget::unlimited()->toLimit());
+        $this->assertInstanceOf(Unlimited::class, Budget::of(0, 0)->toLimit());
         $this->assertInstanceOf(Unlimited::class, Budget::of(0, 300)->toLimit('a-key'));
     }
 
@@ -75,7 +74,7 @@ class BudgetTest extends TestCase
     public function it_survives_the_round_trip_config_cache_performs(): void
     {
         // As config:cache does: var_export() to a file, then require() it.
-        $exported = var_export(['classes' => ['App\\Foo' => Budget::perHour(7)]], true);
+        $exported = var_export(['classes' => ['App\\Foo' => Budget::of(7, 3600)]], true);
 
         $file = tempnam(sys_get_temp_dir(), 'fc') . '.php';
         file_put_contents($file, '<?php return ' . $exported . ';');
@@ -86,6 +85,6 @@ class BudgetTest extends TestCase
             @unlink($file);
         }
 
-        $this->assertEquals(Budget::perHour(7), $restored['classes']['App\\Foo']);
+        $this->assertEquals(Budget::of(7, 3600), $restored['classes']['App\\Foo']);
     }
 }

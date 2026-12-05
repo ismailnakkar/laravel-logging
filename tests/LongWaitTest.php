@@ -73,7 +73,6 @@ class LongWaitTest extends TestCase
     #[Test]
     public function a_window_the_apps_own_listener_opened_carries_over(): void
     {
-        // What the apps' copies called before the package took the alert over: a deploy keeps their open windows.
         LogThrottle::once('horizon:long-wait:redis:default', 3600);
 
         config(['reporting.long_wait' => 3600]);

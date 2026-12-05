@@ -32,8 +32,8 @@ and server shares, such as Redis or the database, or each process or server thro
 | Key | Env | Default | Meaning |
 | --- | --- | --- | --- |
 | `throttle` | `REPORTING_THROTTLE` | `true` | Exception throttling, per-call limits and the [channel tap](#per-channel) included. [Pulse](#pulse) and `LogThrottle::once()` ignore it. |
-| `limit` | `REPORTING_LIMIT` | `10` | Reports per exception class per window. |
-| `window` | `REPORTING_WINDOW` | `300` | Window in seconds. |
+| `limit` | | `10` | Reports per exception class per window. |
+| `window` | | `300` | Window in seconds. |
 | `classes` | | `[]` | Per-class budgets, below. |
 | `long_wait` | | `null` | Seconds between [long-wait alerts](#horizon-long-waits) per queue; `null` is off. |
 | `redact` | | `Redactor::DEFAULT_KEYS` | Names whose values are hidden, see [Redaction](#redaction). |
@@ -56,7 +56,7 @@ Anywhere in this package, a limit or window below 1 means no limit, not never. T
 - An entry sets the budget, not the bucket: each concrete class gets its own, so a catch-all of 20
   gives every subclass 20.
 - Absent keys fall back to `limit` and `window`. A `Logging\Budget` works too
-  (`Budget::perHour(3)`); a `Limit` does not survive `config:cache`.
+  (`Budget::of(3, 3600)`); a `Limit` does not survive `config:cache`.
 - An unknown class or a malformed entry throws at boot, so `config:cache` fails on it. Guard an
   optional package's exception:
 
@@ -75,7 +75,7 @@ use Logging\Budget;
 'classes' => [
     ...Budget::outages(),
     \Captcha\CaptchaUnavailable::class        => ['limit' => 3, 'window' => 600],
-    \Illuminate\Database\QueryException::class => Budget::perHour(1),   // replaces its 3 per 600s
+    \Illuminate\Database\QueryException::class => Budget::of(1, 3600),   // replaces its 3 per 600s
 ],
 ```
 
@@ -117,21 +117,15 @@ Report::exception($e, limit: Limit::perMinute(5)->by("tenant:{$tenant->id}"));
 ### Messages
 
 ```php
-use Logging\Budget;
 use Logging\Report;
 
 Report::error('Stripe webhook signature verification failed', ['gateway' => 'stripe']);
-Report::error('Feed fetch failed', ['feed' => $id], previous: $e);
-Report::error('Payment circuit breaker opened', budget: Budget::perDay(2));
 ```
 
 - Reports the message as a `Logging\OperationalError`, log line included.
-- Bucketed per **call site**, so one noisy caller cannot spend another's budget. `previous` is chained
-  (the sink keeps its trace) and does not change the bucket.
-- `budget` sets that call site's pace. Without it, the budget for `OperationalError` applies: the
-  `classes` entry that matches it, a catch-all included, or the default.
-- Subclass `OperationalError` to give a subsystem its own name in the sink, and report it with
-  `Report::exception()`: it is then bucketed per class.
+- Bucketed per **call site**, so one noisy caller cannot spend another's budget.
+- Each call site gets the budget for `OperationalError`: the `classes` entry that matches it, a
+  catch-all included, or the default.
 
 ## Log lines
 
@@ -139,16 +133,13 @@ Report::error('Payment circuit breaker opened', budget: Budget::perDay(2));
 use Logging\LogThrottle;
 
 LogThrottle::once('origin-denied', 60)->warning('Origin not allowed', ['origin' => $origin]);
-LogThrottle::once('feed-stale', 900, ['single', 'slack'])->warning('Feed is stale');
 ```
 
-- `once()` returns the real logger **exactly once** per window, even across workers (one
+- `once()` returns the default logger **exactly once** per window, even across workers (one
   `Cache::add()`). For several lines per window, log to a [tapped channel](#per-channel).
 - After that line, until the window ends, it returns a logger that discards: every level,
   `withContext()` and array messages work, and no `MessageLogged` fires (nothing reaches Telescope or
   Sentry breadcrumbs).
-- The last argument picks the logger: a channel name or enum, an array of channels (an on-demand
-  stack), a `LoggerInterface`, or `null` for the default channel.
 - A `null` window never throttles, a cache failure lets the line through, and no `reporting` config
   applies.
 - Keep keys code-owned: a key built from request data is unbounded cache cardinality.
@@ -160,14 +151,14 @@ rate-limit what it passes on:
 
 ```php
 // config/logging.php
-'sentry' => [/* … */, 'tap' => [\Logging\LogThrottle::class]],            // `limit` per `window`
-'slack'  => [/* … */, 'tap' => [\Logging\LogThrottle::class . ':3,600']],  // its own: 3 per 600s
+'sentry' => [/* … */, 'tap' => [\Logging\LogThrottle::class]],   // `limit` per `window`
 ```
 
 - Each level and call site (file and line) gets its own bucket, not each message: placeholders are
   filled before any handler runs, so one site's messages all differ. Two tapped channels whose
   handlers share a class (two Slack webhooks) share those buckets.
-- Malformed tap arguments throw, and Laravel then writes to its emergency log instead of that channel.
+- The tap takes no arguments: `LogThrottle::class . ':3,600'` throws, and Laravel then writes to its
+  emergency log instead of that channel.
 - Lines below the channel's level cost nothing. Records with an `exception` pass uncounted: every
   reported exception is logged that way, and the gate already limited it.
 - A dropped line still reaches the other channels of a stack, and still fires `MessageLogged`, so it
@@ -337,25 +328,24 @@ All in the `Logging` namespace.
 
 ```php
 Report::exception(Throwable $e, array $context = [], ?Limit $limit = null): void
-Report::error(string $message, array $context = [], ?Throwable $previous = null, ?Budget $budget = null): void
+Report::error(string $message, array $context = []): void
 
-LogThrottle::once(string $key, ?int $seconds, LoggerInterface|UnitEnum|array|string|null $channel = null): LoggerInterface
-LogThrottle::class               // a channel tap; LogThrottle::class . ':3,600' sets its own budget
+LogThrottle::once(string $key, ?int $seconds): LoggerInterface
+LogThrottle::class               // a channel tap
 
 Budget::of(int $times, int $seconds)
-Budget::perMinute(int $times = 1)   Budget::perHour(int $times = 1)   Budget::perDay(int $times = 1)
-Budget::unlimited()
+Budget::perMinute(int $times = 1)
 Budget::outages(): array<class-string<Throwable>, Budget>   // spread into `classes`
 $budget->times   $budget->seconds   $budget->isUnlimited()   $budget->toLimit(?string $key = null): Limit
 
-OperationalError                 // extends RuntimeException; what Report::error() reports
+OperationalError                 // final, extends RuntimeException; what Report::error() reports
 
 AddRequestContext::class         // a channel tap: extra.request
 RedactLogs::class                // a channel tap: the log-channel driver
 
 Redaction\Redactor::fromConfig(): Redactor
 Redaction\Redactor::DEFAULT_KEYS   Redaction\Redactor::DEFAULT_PATHS   Redaction\Redactor::MARKER
-$redactor->values(array $values): array   $redactor->text(string $text): string   $redactor->isSecret(int|string $name): bool
+$redactor->values(array $values): array   $redactor->text(string $text): string
 ```
 
 ## Testing
@@ -377,6 +367,28 @@ Log::shouldHaveReceived('warning')->with('Origin not allowed')->once();
 `AddRequestContext` on a real channel.
 
 ## Upgrading
+
+### From 5.0
+
+6.0 removes options, constructors and a method. An app that uses none of them only requires
+`"ismailnakkar/laravel-logging": "^6.0"`; each item is what an app that does changes:
+
+- `Report::error()` takes no `previous` or `budget`. Put the cause's message in the text or the
+  context, or report the cause itself with `Report::exception()`. Set the pace for every call site
+  with a `classes` entry for `Logging\OperationalError`.
+- `LogThrottle::once()` takes no channel: it writes to the default one. Log several lines per window
+  to a [tapped channel](#per-channel) instead.
+- The `LogThrottle` tap takes no `':limit,window'` arguments and throws on them. Drop them: the tapped
+  channel then follows the top-level `limit` and `window`.
+- `Budget::perHour()`, `perDay()` and `unlimited()` are gone. Use `Budget::of($times, 3600)`,
+  `Budget::of($times, 86400)` and `Budget::of(0, 0)`.
+- `config/reporting.php` reads no `REPORTING_LIMIT` or `REPORTING_WINDOW`. A published file keeps
+  reading them; an unpublished one takes `10` and `300`. To keep one, set it in a published file:
+  `'limit' => env('REPORTING_LIMIT', 10)`.
+- `OperationalError` is final. A subclass of yours becomes its own exception class, reported with
+  `Report::exception()`.
+- `Redactor::isSecret()` is private. Check a name with
+  `$redactor->values([$name => 'x'])[$name] === Redactor::MARKER`.
 
 ### From 4.2
 

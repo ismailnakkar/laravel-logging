@@ -44,11 +44,9 @@ final class RedactLogs
     }
 
     /**
-     * The values as the handler's formatter writes them, so the rules read what the sink gets: an
-     * exception becomes the formatter's text of it (LineFormatter's summary, previous exceptions and
-     * stack trace), whose URLs text() redacts, and an object becomes its keyed values. What a formatter
-     * leaves for json_encode (JsonFormatter keeps JsonSerializable objects) takes Monolog's base
-     * normalisation, at the formatter's own limits.
+     * The values as the handler's formatter writes them (an exception as its text), so the rules read
+     * what the sink gets; then Monolog's base normalisation at the same limits, for what a formatter
+     * leaves to json_encode (JsonFormatter keeps JsonSerializable objects).
      *
      * @param  array<mixed>  $values
      * @return array<mixed>

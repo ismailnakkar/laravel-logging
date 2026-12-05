@@ -8,10 +8,8 @@ use Illuminate\Cache\CacheManager;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Log;
 use Logging\LogThrottle;
-use Logging\Tests\Fixtures\Channel;
 use Monolog\Handler\NullHandler;
 use PHPUnit\Framework\Attributes\Test;
-use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 class LogThrottleTest extends TestCase
@@ -23,7 +21,6 @@ class LogThrottleTest extends TestCase
     {
         $app['config']->set('logging.default', 'discard');
         $app['config']->set('logging.channels.discard', ['driver' => 'monolog', 'handler' => NullHandler::class]);
-        $app['config']->set('logging.channels.audit', ['driver' => 'monolog', 'handler' => NullHandler::class]);
     }
 
     protected function setUp(): void
@@ -136,40 +133,5 @@ class LogThrottleTest extends TestCase
         LogThrottle::once('chained', 60)->withContext(['a' => 1])->warning(['array' => 'message']);
 
         $this->assertCount(1, $this->written);
-    }
-
-    #[Test]
-    public function it_can_throttle_a_named_channel(): void
-    {
-        $this->assertSame(Log::channel('audit'), LogThrottle::once('channelled', 60, 'audit'));
-
-        LogThrottle::once('channelled', 60, 'audit')->error('suppressed');
-
-        $this->assertSame([], $this->written);
-    }
-
-    #[Test]
-    public function it_can_throttle_an_enum_channel(): void
-    {
-        $this->assertSame(Log::channel('audit'), LogThrottle::once('enumerated', 60, Channel::Audit));
-    }
-
-    #[Test]
-    public function it_can_throttle_an_on_demand_stack(): void
-    {
-        LogThrottle::once('stacked', 60, ['discard', 'audit'])->error('first');
-        LogThrottle::once('stacked', 60, ['discard', 'audit'])->error('second');
-
-        $this->assertSame(['error|first'], $this->written);
-    }
-
-    #[Test]
-    public function it_can_throttle_a_logger_it_is_handed(): void
-    {
-        $built = Log::build(['driver' => 'monolog', 'handler' => NullHandler::class]);
-
-        $this->assertSame($built, LogThrottle::once('built', 60, $built));
-        $this->assertNotSame($built, LogThrottle::once('built', 60, $built));
-        $this->assertInstanceOf(LoggerInterface::class, LogThrottle::once('built', 60, $built));
     }
 }

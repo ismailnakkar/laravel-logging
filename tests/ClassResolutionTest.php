@@ -7,7 +7,7 @@ namespace Logging\Tests;
 use DomainException;
 use Exception;
 use Logging\Tests\Fixtures\BroadMarker;
-use Logging\Tests\Fixtures\MarkedException;
+use Logging\Tests\Fixtures\NarrowlyMarked;
 use Logging\Tests\Fixtures\NarrowMarker;
 use LogicException;
 use PHPUnit\Framework\Attributes\Test;
@@ -30,7 +30,7 @@ class ClassResolutionTest extends TestCase
         ]);
         $this->captureReports();
 
-        $this->reportTimes(MarkedException::class, 5);
+        $this->reportTimes(NarrowlyMarked::class, 5);
 
         $this->assertCount(1, $this->reported);
     }
@@ -81,7 +81,7 @@ class ClassResolutionTest extends TestCase
         ]);
         $this->captureReports();
 
-        $this->reportTimes(MarkedException::class, 5);
+        $this->reportTimes(NarrowlyMarked::class, 5);
 
         $this->assertCount(3, $this->reported);
     }
@@ -99,7 +99,7 @@ class ClassResolutionTest extends TestCase
         ]);
         $this->captureReports();
 
-        $this->reportTimes(MarkedException::class, 5);
+        $this->reportTimes(NarrowlyMarked::class, 5);
 
         $this->assertCount(1, $this->reported);
     }

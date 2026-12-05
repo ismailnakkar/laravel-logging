@@ -6,8 +6,5 @@ namespace Logging;
 
 use RuntimeException;
 
-/**
- * The throwable Report::error() reports. Not final: subclass it to give a subsystem its own name in
- * the sink, and report the subclass with Report::exception().
- */
-class OperationalError extends RuntimeException {}
+/** The throwable Report::error() reports. */
+final class OperationalError extends RuntimeException {}

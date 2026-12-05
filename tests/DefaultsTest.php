@@ -9,6 +9,7 @@ use Logging\Budget;
 use Logging\LoggingServiceProvider;
 use Logging\Redaction\Redactor;
 use Logging\ThrottleConfig;
+use Orchestra\Testbench\Attributes\WithEnv;
 use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
 
@@ -25,6 +26,17 @@ class DefaultsTest extends TestCase
         }
 
         $this->assertCount(10, $this->reported);
+    }
+
+    #[Test]
+    #[WithEnv('REPORTING_THROTTLE', 'false')]
+    public function reporting_throttle_false_turns_the_shipped_throttle_off(): void
+    {
+        $this->captureReports();
+
+        $this->reportTimes(RuntimeException::class, 15);
+
+        $this->assertCount(15, $this->reported);
     }
 
     #[Test]
@@ -83,7 +95,7 @@ class DefaultsTest extends TestCase
     #[Test]
     public function artisan_about_calls_a_sub_one_budget_unlimited(): void
     {
-        // An empty REPORTING_LIMIT reads as 0, which reports everything.
+        // A limit of 0, as an empty env var reads, reports everything.
         config(['reporting.limit' => 0]);
 
         $this->assertStringContainsString('unlimited', $this->aboutOutput());

@@ -26,7 +26,6 @@ final readonly class ReportLongQueueWait
             return;
         }
 
-        // The key the apps' own listeners used, so adopting this keeps the windows they opened.
         LogThrottle::once("horizon:long-wait:{$event->connection}:{$event->queue}", (int)$interval)
             ->error('Queue wait is above its Horizon threshold', [
                 'connection' => $event->connection,

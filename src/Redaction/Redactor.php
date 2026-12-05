@@ -67,11 +67,6 @@ final readonly class Redactor
         );
     }
 
-    public function isSecret(int|string $name): bool
-    {
-        return isset($this->names[self::normalise((string)$name)]);
-    }
-
     /**
      * Each listed key's value becomes the marker, at any depth; every other string goes through text().
      *
@@ -110,6 +105,11 @@ final readonly class Redactor
         }
 
         return $text;
+    }
+
+    private function isSecret(int|string $name): bool
+    {
+        return isset($this->names[self::normalise((string)$name)]);
     }
 
     /** `api_key`, `api-key` and `apiKey` are one name. */

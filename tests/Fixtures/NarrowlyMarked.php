@@ -6,4 +6,4 @@ namespace Logging\Tests\Fixtures;
 
 use RuntimeException;
 
-class MarkedException extends RuntimeException implements NarrowMarker {}
+class NarrowlyMarked extends RuntimeException implements NarrowMarker {}

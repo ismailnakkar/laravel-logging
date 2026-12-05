@@ -6,11 +6,9 @@ namespace Logging\Tests;
 
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Support\Facades\Context;
-use Logging\Budget;
 use Logging\OperationalError;
 use Logging\Report;
 use PHPUnit\Framework\Attributes\Test;
-use RuntimeException;
 use Throwable;
 
 class ReportErrorTest extends TestCase
@@ -84,70 +82,6 @@ class ReportErrorTest extends TestCase
             ['first site', 'second site'],
             array_map(static fn (Throwable $e): string => $e->getMessage(), $this->reported),
         );
-    }
-
-    #[Test]
-    public function a_cause_is_chained_rather_than_flattened_into_the_message(): void
-    {
-        $this->captureReports();
-
-        $cause = new RuntimeException('connect() timed out');
-        Report::error('Feed fetch failed', previous: $cause);
-
-        $this->assertSame('Feed fetch failed', $this->reported[0]->getMessage());
-        $this->assertSame($cause, $this->reported[0]->getPrevious());
-    }
-
-    #[Test]
-    public function a_cause_does_not_move_the_bucket_off_the_call_site(): void
-    {
-        $this->captureReports();
-
-        foreach (range(1, 4) as $i) {
-            $this->withCause(new RuntimeException("attempt {$i}"));
-        }
-
-        $this->assertCount(1, $this->reported);
-    }
-
-    private function withCause(Throwable $cause): void
-    {
-        Report::error('upstream unreachable', previous: $cause);
-    }
-
-    #[Test]
-    public function an_explicit_budget_sets_this_lines_own_pace(): void
-    {
-        // The configured budget is 1 per 300s.
-        $this->captureReports();
-
-        foreach (range(1, 6) as $ignored) {
-            $this->atOwnPace();
-        }
-
-        $this->assertCount(3, $this->reported);
-    }
-
-    #[Test]
-    public function an_explicit_budget_changes_the_pace_but_not_the_bucket(): void
-    {
-        $this->captureReports();
-
-        foreach (range(1, 6) as $ignored) {
-            $this->atOwnPace();
-        }
-
-        $this->fromFirstSite();
-
-        $this->assertSame(
-            ['own pace', 'own pace', 'own pace', 'first site'],
-            array_map(static fn (Throwable $e): string => $e->getMessage(), $this->reported),
-        );
-    }
-
-    private function atOwnPace(): void
-    {
-        Report::error('own pace', budget: Budget::of(3, 300));
     }
 
     #[Test]

@@ -57,11 +57,11 @@ class ConfigValidationTest extends TestCase
     public function a_budget_object_in_classes_is_used_rather_than_silently_ignored(): void
     {
         // (array) on a Budget yields times/seconds, which a limit/window read would ignore.
-        $this->classes = [RuntimeException::class => Budget::perHour(7)];
+        $this->classes = [RuntimeException::class => Budget::of(7, 3600)];
         $this->refreshApplication();
 
         $this->assertEquals(
-            Budget::perHour(7),
+            Budget::of(7, 3600),
             app(ThrottleConfig::class)->for(new RuntimeException('boom')),
         );
     }

@@ -15,8 +15,8 @@ return [
     /*
      * The default budget: this many reports per exception class per window, in seconds.
      */
-    'limit'  => env('REPORTING_LIMIT', 10),
-    'window' => env('REPORTING_WINDOW', 300),
+    'limit'  => 10,
+    'window' => 300,
 
     /*
      * Per-class budgets. An entry covers its subtypes (class or interface) and the most specific

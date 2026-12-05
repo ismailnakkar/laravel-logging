@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Logging;
 
 use Illuminate\Cache\RateLimiter;
-use Monolog\Handler\HandlerInterface;
 use Monolog\Handler\HandlerWrapper;
 use Monolog\LogRecord;
 use Monolog\Processor\IntrospectionProcessor;
@@ -21,12 +20,6 @@ final class ThrottledHandler extends HandlerWrapper
 {
     /** Frames between the call site and the handler; Monolog's are skipped already. */
     private const SKIPPED_CLASSES = ['Illuminate\\Log\\', 'Illuminate\\Support\\Facades\\', self::class];
-
-    /** @param  Budget|null  $budget  null reads the top-level limit and window per line. */
-    public function __construct(HandlerInterface $handler, private readonly ?Budget $budget)
-    {
-        parent::__construct($handler);
-    }
 
     public function handle(LogRecord $record): bool
     {
@@ -65,8 +58,9 @@ final class ThrottledHandler extends HandlerWrapper
         }
 
         try {
+            // Read per line, so a config change reaches a handler built before it.
             $config = app(ThrottleConfig::class);
-            $budget = $this->budget ?? $config->default();
+            $budget = $config->default();
 
             if (! $config->throttles() || $budget->isUnlimited()) {
                 return true;

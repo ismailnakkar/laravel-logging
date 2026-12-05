@@ -29,21 +29,6 @@ final readonly class Budget
         return new self($times, 60);
     }
 
-    public static function perHour(int $times = 1): self
-    {
-        return new self($times, 3600);
-    }
-
-    public static function perDay(int $times = 1): self
-    {
-        return new self($times, 86400);
-    }
-
-    public static function unlimited(): self
-    {
-        return new self(0, 0);
-    }
-
     /**
      * Budgets for what a failing dependency throws on every request or job, keyed by class, for the
      * `classes` list: spread them first and add or override entries after. A class whose package or
@@ -54,7 +39,6 @@ final readonly class Budget
     public static function outages(): array
     {
         $budgets = [
-            // The database being down means every request throws.
             QueryException::class => self::of(3, 600),
 
             // Redis also backs cache.limiter: this caps a blip, but in a full outage the gate cannot

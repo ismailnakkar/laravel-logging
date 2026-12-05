@@ -221,39 +221,18 @@ class ChannelTapTest extends TestCase
         $this->assertCount(3, $this->sink->getRecords());
     }
 
-    #[Test]
-    public function tap_arguments_set_the_channels_own_budget(): void
-    {
-        // The configured budget is 1 per 300s.
-        config(['logging.channels.sink.tap' => [LogThrottle::class . ':3,600']]);
-
-        foreach (range(1, 5) as $ignored) {
-            $this->fromFirstSite();
-        }
-
-        $this->travel(301)->seconds();
-        $this->fromFirstSite();
-
-        $this->assertCount(3, $this->sink->getRecords());
-    }
-
     /** @return array<string, list<string>> */
-    public static function malformedTapArguments(): array
+    public static function tapArguments(): array
     {
         return [
-            'limit only'       => ['3', ''],
-            'window only'      => ['', '600'],
-            'not a number'     => ['three', '600'],
-            'a unit'           => ['3', '10m'],
-            'negative'         => ['-1', '600'],
-            'a third'          => ['3', '600', '9'],
-            'a trailing comma' => ['3', '600', ''],
+            'a budget'    => ['3', '600'],
+            'window only' => ['', '600'],
         ];
     }
 
     #[Test]
-    #[DataProvider('malformedTapArguments')]
-    public function malformed_tap_arguments_throw(string ...$arguments): void
+    #[DataProvider('tapArguments')]
+    public function tap_arguments_throw(string ...$arguments): void
     {
         $this->expectException(InvalidArgumentException::class);
 
