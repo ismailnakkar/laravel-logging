@@ -1,7 +1,4 @@
 /vendor
 /.phpunit.cache
 composer.lock
-.DS_Store
-/.idea
 /docs
-/.superpowers
