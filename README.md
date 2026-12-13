@@ -17,7 +17,7 @@ composer require ismailnakkar/laravel-logging
 php artisan vendor:publish --tag=reporting-config   # optional
 ```
 
-Requires PHP 8.2+, Laravel 12.21+ or 13, and Monolog 3. `laravel/pulse` 1.x,
+Requires PHP 8.3+, Laravel 12.21+ or 13, and Monolog 3. `laravel/pulse` 1.x,
 `sentry/sentry-laravel` 4.x and `laravel/horizon` 5.x are optional. The provider is auto-discovered
 and wires itself into the exception handler, the Sentry client and Horizon's events: no
 `bootstrap/app.php` or `config/sentry.php` edit.
@@ -31,7 +31,7 @@ and server shares, such as Redis or the database, or each process or server thro
 
 | Key | Env | Default | Meaning |
 | --- | --- | --- | --- |
-| `throttle` | `REPORTING_THROTTLE` | `true` | Exception throttling, per-call limits and the [channel tap](#per-channel) included. [Pulse](#pulse) and `LogThrottle::once()` ignore it. |
+| `throttle` | `REPORTING_THROTTLE` | `true` | Exception throttling, `Report::error()` and the [channel tap](#per-channel) included. [Pulse](#pulse) and `LogThrottle::once()` ignore it. |
 | `limit` | | `10` | Reports per exception class per window. |
 | `window` | | `300` | Window in seconds. |
 | `classes` | | `[]` | Per-class budgets, below. |
@@ -98,21 +98,15 @@ Nothing to call: `report($e)` and uncaught exceptions are throttled per class. T
 while the `cache.limiter` store is down every exception is reported, so a budget on the store's own
 exception (`RedisException`) caps a blip, not an outage.
 
-### Per call
+### With context
 
 ```php
 use Logging\Report;
-use Illuminate\Cache\RateLimiting\Limit;
 
 Report::exception($e, ['analyzer' => $analyzer::class]);
-Report::exception($e, limit: Limit::perHour(1));
-Report::exception($e, limit: Limit::perMinute(5)->by("tenant:{$tenant->id}"));
 ```
 
 - Context is scoped to that report (`Context::scope()`).
-- A `limit` caps that one report, also when `$exceptions->map()` wraps the exception as `previous`.
-- Without `by()`, a class's per-call limits share one bucket, apart from its plain reports, and the
-  first hit sets its window. `by()` names the bucket (per tenant, or across classes).
 
 ### Messages
 
@@ -327,7 +321,7 @@ the [Sentry driver](#sentry) redacts it.
 All in the `Logging` namespace.
 
 ```php
-Report::exception(Throwable $e, array $context = [], ?Limit $limit = null): void
+Report::exception(Throwable $e, array $context = []): void
 Report::error(string $message, array $context = []): void
 
 LogThrottle::once(string $key, ?int $seconds): LoggerInterface
@@ -336,7 +330,7 @@ LogThrottle::class               // a channel tap
 Budget::of(int $times, int $seconds)
 Budget::perMinute(int $times = 1)
 Budget::outages(): array<class-string<Throwable>, Budget>   // spread into `classes`
-$budget->times   $budget->seconds   $budget->isUnlimited()   $budget->toLimit(?string $key = null): Limit
+$budget->times   $budget->seconds
 
 OperationalError                 // final, extends RuntimeException; what Report::error() reports
 
@@ -367,6 +361,18 @@ Log::shouldHaveReceived('warning')->with('Origin not allowed')->once();
 `AddRequestContext` on a real channel.
 
 ## Upgrading
+
+### From 6.0
+
+7.0 needs PHP 8.3+, removes `Report::exception()`'s `limit` and makes two `Budget` methods internal. An app
+on PHP 8.3+ that uses neither only requires `"ismailnakkar/laravel-logging": "^7.0"`; each item is what an app
+that does changes:
+
+- PHP 8.2 is no longer supported: its security support ends on 31 Dec 2026, and the Pint release that fixes
+  advisory PKSA-dsy9-9bhh-pkx6 needs PHP 8.3.
+- `Report::exception()` takes no `limit`: cap the class with a `classes` entry, or for a bucket of
+  your own wrap the call in `RateLimiter::attempt($key, $times, fn () => Report::exception($e), $seconds)`.
+- `Budget::isUnlimited()` and `toLimit()` are internal: read `$budget->times` and `$budget->seconds`.
 
 ### From 5.0
 

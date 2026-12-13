@@ -7,8 +7,8 @@ use Logging\Redaction\Redactor;
 return [
 
     /*
-     * Exception throttling on or off, per-call Report::exception() limits and the LogThrottle channel
-     * tap included. Pulse's count and LogThrottle::once() are unaffected.
+     * Exception throttling on or off, Report::error() and the LogThrottle channel tap included.
+     * Pulse's count and LogThrottle::once() are unaffected.
      */
     'throttle' => env('REPORTING_THROTTLE', true),
 

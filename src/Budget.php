@@ -77,12 +77,17 @@ final readonly class Budget
         return new self($state['times'], $state['seconds']);
     }
 
+    /** @internal */
     public function isUnlimited(): bool
     {
         return $this->times < 1 || $this->seconds < 1;
     }
 
-    /** @param  string|null  $key  The bucket; null leaves it to the handler, one per concrete class. */
+    /**
+     * @internal
+     *
+     * @param  string|null  $key  The bucket; null leaves it to the handler, one per concrete class.
+     */
     public function toLimit(?string $key = null): Limit
     {
         return $this->isUnlimited()

@@ -6,8 +6,10 @@ namespace Logging\Tests;
 
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Support\Facades\Context;
+use Illuminate\Support\Facades\Exceptions;
 use Logging\OperationalError;
 use Logging\Report;
+use Logging\Tests\Fixtures\MappedTo;
 use PHPUnit\Framework\Attributes\Test;
 use Throwable;
 
@@ -82,6 +84,22 @@ class ReportErrorTest extends TestCase
             ['first site', 'second site'],
             array_map(static fn (Throwable $e): string => $e->getMessage(), $this->reported),
         );
+    }
+
+    #[Test]
+    public function a_call_sites_bucket_survives_exception_mapping(): void
+    {
+        // Wider than the call site's 1, so only its bucket can hold the mapped reports to one.
+        config(['reporting.classes' => [MappedTo::class => ['limit' => 3]]]);
+        Exceptions::map(fn (OperationalError $e): MappedTo => new MappedTo('mapped', 0, $e));
+        $this->captureReports();
+
+        foreach (range(1, 3) as $ignored) {
+            $this->fromFirstSite();
+        }
+
+        $this->assertCount(1, $this->reported);
+        $this->assertInstanceOf(MappedTo::class, $this->reported[0]);
     }
 
     #[Test]

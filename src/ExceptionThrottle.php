@@ -39,23 +39,7 @@ final class ExceptionThrottle
 
     public static function override(Throwable $e, Limit $limit): void
     {
-        if (Budget::of($limit->maxAttempts, $limit->decaySeconds)->isUnlimited()) {
-            self::overrides()[$e] = Limit::none();
-
-            return;
-        }
-
-        // Key-less, it would share the class bucket and fix its window. Cloned: by() mutates, and the
-        // caller may reuse the Limit. A falsy key counts as none, as the handler reads it.
-        self::overrides()[$e] = $limit->key
-            ? $limit
-            : (clone $limit)->by('reporting:override:' . $e::class);
-    }
-
-    /** Drops an override report() never consumed. */
-    public static function forget(Throwable $e): void
-    {
-        self::takeOverride($e);
+        self::overrides()[$e] = $limit;
     }
 
     /**
