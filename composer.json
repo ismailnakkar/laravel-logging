@@ -42,7 +42,7 @@
     "suggest": {
         "laravel/horizon": "Logs a queue wait above its Horizon threshold, once per interval, when reporting.long_wait is set.",
         "laravel/pulse": "Keeps an unthrottled exception rate signal alongside the throttled reports.",
-        "sentry/sentry-laravel": "Redacts Sentry events and transactions by the same rules as log lines (4.x)."
+        "sentry/sentry-laravel": "Redacts Sentry events and transactions by the same rules as log lines."
     },
     "autoload": {
         "psr-4": {
