@@ -7,7 +7,7 @@ parameters:
         - src
         - tests
     ignoreErrors:
-        # unwrap() returns the handler with throttleUsing(): Laravel's, which has dontReportWhen() from 12.21.
+        # unwrap() returns the handler with throttleUsing(): Laravel's, which also has dontReportWhen().
         -
             identifier: method.notFound
             message: '#^Call to an undefined method object::(dontReportWhen|reportable|throttleUsing)\(\)\.$#'

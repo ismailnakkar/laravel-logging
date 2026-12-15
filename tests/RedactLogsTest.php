@@ -242,7 +242,7 @@ class RedactLogsTest extends TestCase
     {
         // Laravel then writes the channel to its emergency log rather than to an unredacted sink.
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage(NullHandler::class);
+        $this->expectExceptionMessageIsOrContains(NullHandler::class);
 
         (new RedactLogs)(new Logger(new Monolog('tapped', [new NullHandler])));
     }

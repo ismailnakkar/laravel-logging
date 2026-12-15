@@ -17,7 +17,7 @@ composer require ismailnakkar/laravel-logging
 php artisan vendor:publish --tag=reporting-config   # optional
 ```
 
-Requires PHP 8.3+, Laravel 12.21+ or 13, and Monolog 3. `laravel/pulse` 1.x,
+Requires PHP 8.4+, Laravel 13.10+, and Monolog 3. `laravel/pulse` 1.x,
 `sentry/sentry-laravel` 4.x and `laravel/horizon` 5.x are optional. The provider is auto-discovered
 and wires itself into the exception handler, the Sentry client and Horizon's events: no
 `bootstrap/app.php` or `config/sentry.php` edit.
@@ -361,6 +361,11 @@ Log::shouldHaveReceived('warning')->with('Origin not allowed')->once();
 `AddRequestContext` on a real channel.
 
 ## Upgrading
+
+### From 7.0
+
+8.0 requires Laravel 13.10 or newer and PHP 8.4 or newer: Laravel 12 and PHP 8.3 are no longer supported. An app on
+Laravel 13.10+ and PHP 8.4+ only requires `"ismailnakkar/laravel-logging": "^8.0"`.
 
 ### From 6.0
 

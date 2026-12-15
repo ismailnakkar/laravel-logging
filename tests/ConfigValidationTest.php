@@ -48,7 +48,7 @@ class ConfigValidationTest extends TestCase
         $this->classes = $classes;
 
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessageMatches('/' . preg_quote($expected, '/') . '/');
+        $this->expectExceptionMessageIsOrContains($expected);
 
         $this->refreshApplication();
     }
@@ -124,10 +124,10 @@ class ConfigValidationTest extends TestCase
     public static function badRedaction(): array
     {
         return [
-            'keys that are not a list' => ['token', [], 'reporting.redact: expected a list of names'],
-            'a key that is no string'  => [['token', 5], [], 'reporting.redact: [int] is not a non-empty name'],
-            'an empty key'             => [['token', ''], [], "reporting.redact: [''] is not a non-empty name"],
-            'a path of slashes only'   => [[], ['reset-password', '/'], "reporting.redact_paths: ['/'] is not a non-empty name"],
+            'keys that are not a list' => ['token', [], 'reporting.redact: expected a list of names.'],
+            'a key that is no string'  => [['token', 5], [], 'reporting.redact: [int] is not a non-empty name.'],
+            'an empty key'             => [['token', ''], [], "reporting.redact: [''] is not a non-empty name."],
+            'a path of slashes only'   => [[], ['reset-password', '/'], "reporting.redact_paths: ['/'] is not a non-empty name."],
         ];
     }
 
@@ -139,7 +139,7 @@ class ConfigValidationTest extends TestCase
         $this->redactPaths = $paths;
 
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage($expected);
+        $this->expectExceptionMessageIs($expected);
 
         $this->refreshApplication();
     }
@@ -148,9 +148,9 @@ class ConfigValidationTest extends TestCase
     public static function badLongWaits(): array
     {
         return [
-            'seconds as a string' => ['3600', "reporting.long_wait: ['3600'] is not null or a number of seconds"],
-            'a float'             => [1.5, 'reporting.long_wait: [float] is not null or a number of seconds'],
-            'a switch'            => [true, 'reporting.long_wait: [bool] is not null or a number of seconds'],
+            'seconds as a string' => ['3600', "reporting.long_wait: ['3600'] is not null or a number of seconds."],
+            'a float'             => [1.5, 'reporting.long_wait: [float] is not null or a number of seconds.'],
+            'a switch'            => [true, 'reporting.long_wait: [bool] is not null or a number of seconds.'],
         ];
     }
 
@@ -161,7 +161,7 @@ class ConfigValidationTest extends TestCase
         $this->longWait = $longWait;
 
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage($expected);
+        $this->expectExceptionMessageIs($expected);
 
         $this->refreshApplication();
     }
@@ -179,10 +179,6 @@ class ConfigValidationTest extends TestCase
     #[Test]
     public function a_cached_config_skips_the_check(): void
     {
-        if (version_compare($this->app->version(), '12.38', '<')) {
-            $this->markTestSkipped('Application::configurationIsCached() reads this binding from Laravel 12.38.');
-        }
-
         $this->classes = ['App\\Nope' => ['limit' => 1]];
         $this->configIsCached = true;
 
